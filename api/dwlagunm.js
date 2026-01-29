@@ -1,19 +1,31 @@
-const { execFile } = require("child_process");
+const ytdlp = require("yt-dlp-exec");
 const path = require("path");
+const fs = require("fs");
 
 module.exports = async (req, res) => {
-  const url = req.query.url;
-  if (!url) return res.json({ status: false, msg: "URL kosong" });
+  try {
+    const url = req.query.url;
+    if (!url) return res.json({ status:false, msg:"URL kosong" });
 
-  const file = `video-${Date.now()}.mp4`;
-  const out = path.join(__dirname, "../tmp/downloads", file);
+    const dir = path.join(__dirname, "../tmp/downloads");
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive:true });
 
-  execFile("yt-dlp", [
-    "-f", "best",
-    "-o", out,
-    url
-  ], err => {
-    if (err) return res.json({ status: false, msg: "Gagal download" });
-    res.json({ status: true, file, download: `/tmp/downloads/${file}` });
-  });
+    const file = `video-${Date.now()}.mp4`;
+    const out = path.join(dir, file);
+
+    await ytdlp(url, {
+      format: "best",
+      output: out
+    });
+
+    res.json({
+      status:true,
+      file,
+      download:`/tmp/downloads/${file}`
+    });
+
+  } catch (e) {
+    console.error(e);
+    res.json({ status:false, msg:"Gagal download video" });
+  }
 };
